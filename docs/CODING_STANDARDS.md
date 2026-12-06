@@ -103,7 +103,8 @@ The Core Guidelines ask for *a consistent style* (NL.8) without mandating one. T
 | Variables and parameters | `snake_case` | `remaining_qty` |
 | Private and protected data members | `snake_case_` (trailing underscore) | `levels_`, `next_seq_` |
 | Public struct fields | `snake_case` | `order.price` |
-| Compile-time constants (`constexpr`, static const) | `kPascalCase` | `kMaxOrders`, `kPriceScale` |
+| Constants with static storage (namespace-scope, `static` members, function-local `static`) | `kPascalCase` | `kMaxOrders`, `kPriceScale` |
+| Local `const` / `constexpr` variables | `snake_case` | `constexpr Price limit{1'000'000};` |
 | Namespaces | `snake_case` | `matching_engine`, `matching_engine::detail` |
 | Template parameters | `PascalCase` | `template <typename Sink>` |
 | Macros (avoid them, **ES.31**) | `MATCHING_ENGINE_UPPER_CASE` | `MATCHING_ENGINE_ASSERT` |

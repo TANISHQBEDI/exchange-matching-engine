@@ -778,10 +778,12 @@ Each requirement ID (`FR-x`, `I-x`) maps to at least one named test.
 - [x] `.clang-format`, `.clang-tidy`, `.editorconfig`, pre-commit hooks, coding standards document
 - [x] CI: format, lint, build matrix, tests, sanitizers
 - [x] `LICENSE`, `CONTRIBUTING.md`, `CHANGELOG.md`, PR/issue templates; ADR-0001 to ADR-0003
-- [ ] Push to GitHub, first green CI run, protect `main`
+- [x] Push to GitHub, first green CI run
+- [ ] Protect `main` with a repository ruleset (GITHUB_GUIDELINES §6)
 
 ### Phase 1: Core book, single instrument (Weeks 1–2)
-- [ ] Strong core types: `Price`, `Quantity`, `OrderId`, `ClientId`, `Side`, `Message`, events
+- [x] Strong value types (`Price`, `Quantity`, `OrderId`, `ClientId`, `Timestamp`) and enums (`Side`, `OrderType`, `TimeInForce`, `ExecStatus`, `Reason`)
+- [ ] `Message` and event types (`ExecutionReport`, `Trade`, `MarketDataUpdate`)
 - [ ] Fixed-point price parser (with tests and a fuzz target)
 - [ ] `OrderBook` with GTC limit orders, cancel, price-time matching, partial fills (standard containers)
 - [ ] `EventSink` port and in-memory sink; unit tests for FR-2, FR-3, FR-4, FR-8

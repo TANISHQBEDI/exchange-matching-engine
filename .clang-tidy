@@ -55,8 +55,11 @@ CheckOptions:
   - { key: readability-identifier-naming.PrivateMemberSuffix,     value: _          }
   - { key: readability-identifier-naming.ProtectedMemberCase,     value: lower_case }
   - { key: readability-identifier-naming.ProtectedMemberSuffix,   value: _          }
-  - { key: readability-identifier-naming.ConstexprVariableCase,   value: CamelCase  }
-  - { key: readability-identifier-naming.ConstexprVariablePrefix, value: k          }
+  # Constants with static storage duration (namespace scope, static members,
+  # function-local statics) use kPascalCase. Local constexpr/const variables
+  # are ordinary variables and use snake_case.
+  - { key: readability-identifier-naming.StaticConstantCase,      value: CamelCase  }
+  - { key: readability-identifier-naming.StaticConstantPrefix,    value: k          }
   - { key: readability-identifier-naming.ClassConstantCase,       value: CamelCase  }
   - { key: readability-identifier-naming.ClassConstantPrefix,     value: k          }
   - { key: readability-identifier-naming.GlobalConstantCase,      value: CamelCase  }
