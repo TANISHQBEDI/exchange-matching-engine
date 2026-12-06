@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Core strong value types (`Price`, `Quantity`, `OrderId`, `ClientId`, `Timestamp`) and enums, with compile-time and unit tests.
 - Project specification, coding standards and architecture decision records.
 - CMake build with presets (debug, release, profile, asan, tsan) and vcpkg dependency management.
 - CI: formatting, clang-tidy, build matrix (Linux GCC/Clang, macOS, Windows) and sanitizers.
