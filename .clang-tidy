@@ -1,0 +1,66 @@
+# Static analysis — see docs/CODING_STANDARDS.md.
+# Pinned tool version: clang-tidy 23 (local and CI).
+#
+# Disabled checks and why:
+#   bugprone-easily-swappable-parameters  - solved properly with strong types instead (I.4)
+#   *-magic-numbers                       - too noisy for tests and prices; constants reviewed manually
+#   modernize-use-trailing-return-type    - style preference, not adopted
+#   readability-identifier-length         - `i`, `px`, `qty` are fine in small scopes
+#   misc-include-cleaner                  - unreliable with third-party umbrella headers
+#   misc-non-private-member-variables-in-classes - plain data structs are intentional (C.2)
+#   cppcoreguidelines-pro-type-union-access / -vararg - not used; revisit if needed
+---
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  concurrency-*,
+  cppcoreguidelines-*,
+  misc-*,
+  modernize-*,
+  performance-*,
+  portability-*,
+  readability-*,
+  -bugprone-easily-swappable-parameters,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -readability-magic-numbers,
+  -modernize-use-trailing-return-type,
+  -readability-identifier-length,
+  -misc-include-cleaner,
+  -misc-non-private-member-variables-in-classes,
+  -cppcoreguidelines-pro-type-vararg
+
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/(include|src|apps|tests|bench|tools)/.*'
+# Never analyze generated or third-party headers (vcpkg installs under build/).
+ExcludeHeaderFilterRegex: '.*/(build|vcpkg_installed)/.*'
+FormatStyle: file
+
+CheckOptions:
+  # Naming — docs/CODING_STANDARDS.md §5
+  - { key: readability-identifier-naming.NamespaceCase,           value: lower_case }
+  - { key: readability-identifier-naming.ClassCase,               value: CamelCase  }
+  - { key: readability-identifier-naming.StructCase,              value: CamelCase  }
+  - { key: readability-identifier-naming.EnumCase,                value: CamelCase  }
+  - { key: readability-identifier-naming.EnumConstantCase,        value: CamelCase  }
+  - { key: readability-identifier-naming.TypeAliasCase,           value: CamelCase  }
+  - { key: readability-identifier-naming.TemplateParameterCase,   value: CamelCase  }
+  - { key: readability-identifier-naming.FunctionCase,            value: lower_case }
+  - { key: readability-identifier-naming.MethodCase,              value: lower_case }
+  - { key: readability-identifier-naming.VariableCase,            value: lower_case }
+  - { key: readability-identifier-naming.ParameterCase,           value: lower_case }
+  - { key: readability-identifier-naming.PublicMemberCase,        value: lower_case }
+  - { key: readability-identifier-naming.PrivateMemberCase,       value: lower_case }
+  - { key: readability-identifier-naming.PrivateMemberSuffix,     value: _          }
+  - { key: readability-identifier-naming.ProtectedMemberCase,     value: lower_case }
+  - { key: readability-identifier-naming.ProtectedMemberSuffix,   value: _          }
+  - { key: readability-identifier-naming.ConstexprVariableCase,   value: CamelCase  }
+  - { key: readability-identifier-naming.ConstexprVariablePrefix, value: k          }
+  - { key: readability-identifier-naming.ClassConstantCase,       value: CamelCase  }
+  - { key: readability-identifier-naming.ClassConstantPrefix,     value: k          }
+  - { key: readability-identifier-naming.GlobalConstantCase,      value: CamelCase  }
+  - { key: readability-identifier-naming.GlobalConstantPrefix,    value: k          }
+  - { key: readability-identifier-naming.MacroDefinitionCase,     value: UPPER_CASE }
+  # Rule of five (C.21): allow `= default` destructors without forcing all five
+  - { key: cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor, value: true }

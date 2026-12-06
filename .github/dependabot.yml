@@ -1,0 +1,15 @@
+# Keeps GitHub Actions (pinned by commit SHA) up to date via weekly pull requests.
+# Docs: https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-version-updates
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /                      # .github/workflows
+      - /.github/actions/*     # local composite actions
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci

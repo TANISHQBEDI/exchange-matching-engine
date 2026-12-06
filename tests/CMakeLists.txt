@@ -1,0 +1,20 @@
+find_package(GTest CONFIG REQUIRED)
+include(GoogleTest)
+
+add_executable(matching_engine_unit_tests
+    unit/version_test.cpp
+    # Add new test files here, e.g. unit/order_book_test.cpp
+)
+
+target_link_libraries(matching_engine_unit_tests
+    PRIVATE
+        matching_engine::core
+        GTest::gtest_main
+        matching_engine_project_options
+)
+
+target_compile_definitions(matching_engine_unit_tests PRIVATE MATCHING_ENGINE_EXPECTED_VERSION="${PROJECT_VERSION}")
+
+# PRE_TEST: discover tests when ctest runs, not at build time
+# (avoids DLL-path problems on Windows and slow builds).
+gtest_discover_tests(matching_engine_unit_tests DISCOVERY_MODE PRE_TEST)

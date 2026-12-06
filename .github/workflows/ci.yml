@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Cancel superseded runs on the same branch/PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege for the GITHUB_TOKEN; jobs that need more ask for it explicitly.
+# Actions are pinned to full commit SHAs (Dependabot keeps them updated) - see docs/GITHUB_GUIDELINES.md.
+permissions:
+  contents: read
+
+env:
+  LLVM_VERSION: 23 # keep in sync with .pre-commit-config.yaml (mirrors-clang-format)
+
+jobs:
+  # ---------------------------------------------------------------------------
+  format:
+    name: Format (clang-format)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-llvm
+        with:
+          version: ${{ env.LLVM_VERSION }}
+      - name: Check formatting
+        run: |
+          git ls-files '*.hpp' '*.cpp' '*.h' '*.cc' \
+            | xargs --no-run-if-empty clang-format-${LLVM_VERSION} --dry-run --Werror
+
+  # ---------------------------------------------------------------------------
+  build-test:
+    name: ${{ matrix.config.name }} (${{ matrix.preset }})
+    runs-on: ${{ matrix.config.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, release]
+        config:
+          - { name: Linux GCC 14, os: ubuntu-24.04, cc: gcc-14, cxx: g++-14 }
+          - { name: Linux Clang 23, os: ubuntu-24.04, cc: clang-23, cxx: clang++-23, llvm: true }
+          - { name: macOS AppleClang, os: macos-latest, cc: clang, cxx: clang++ }
+          - { name: Windows MSVC, os: windows-latest, cc: cl, cxx: cl }
+    env:
+      CC: ${{ matrix.config.cc }}
+      CXX: ${{ matrix.config.cxx }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1 (latest CMake + Ninja)
+      - if: matrix.config.llvm
+        uses: ./.github/actions/setup-llvm
+        with:
+          version: ${{ env.LLVM_VERSION }}
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0 (puts cl.exe on PATH)
+      - uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: ${{ matrix.config.cxx }}-${{ matrix.preset }}
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+  # ---------------------------------------------------------------------------
+  sanitizers:
+    name: Sanitizer (${{ matrix.preset }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [asan, tsan]
+    env:
+      CC: clang-23
+      CXX: clang++-23
+      ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+      TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      - uses: ./.github/actions/setup-llvm
+        with:
+          version: ${{ env.LLVM_VERSION }}
+      - name: Allow TSan on high-entropy ASLR kernels
+        if: matrix.preset == 'tsan'
+        run: sudo sysctl vm.mmap_rnd_bits=28
+      - uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: clang++-23-${{ matrix.preset }}
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }}
+      - run: ctest --preset ${{ matrix.preset }}
+
+  # ---------------------------------------------------------------------------
+  clang-tidy:
+    name: Static analysis (clang-tidy)
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang-23
+      CXX: clang++-23
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      - uses: ./.github/actions/setup-llvm
+        with:
+          version: ${{ env.LLVM_VERSION }}
+      - uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: clang++-23-debug
+      - name: Configure (generates compile_commands.json)
+        run: cmake --preset debug
+      - name: Build (generates headers)
+        run: cmake --build --preset debug
+      - name: Run clang-tidy
+        run: |
+          run-clang-tidy-${LLVM_VERSION} -p build/debug -quiet \
+            "$PWD/(src|apps|tests|bench|tools)/.*\.cpp$"

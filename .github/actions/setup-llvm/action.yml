@@ -1,0 +1,18 @@
+name: Setup LLVM
+description: Install a pinned LLVM toolchain (clang, clang-format, clang-tidy) from apt.llvm.org on Ubuntu.
+
+inputs:
+  version:
+    description: LLVM major version
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install LLVM ${{ inputs.version }}
+      shell: bash
+      run: |
+        wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh
+        sudo bash /tmp/llvm.sh "${{ inputs.version }}"
+        sudo apt-get install -y "clang-format-${{ inputs.version }}" "clang-tidy-${{ inputs.version }}"
+        clang++-${{ inputs.version }} --version

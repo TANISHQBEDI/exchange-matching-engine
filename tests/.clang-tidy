@@ -1,0 +1,8 @@
+# Test code inherits the project config, minus checks that GoogleTest macros trip by design.
+---
+InheritParentConfig: true
+Checks: >
+  -cppcoreguidelines-avoid-non-const-global-variables,
+  -cppcoreguidelines-owning-memory,
+  -cert-err58-cpp,
+  -readability-function-cognitive-complexity

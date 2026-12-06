@@ -1,0 +1,40 @@
+# Formatting rules — see docs/CODING_STANDARDS.md §4.
+# Pinned tool version: clang-format 23 (local and CI).
+---
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: c++20
+
+IndentWidth: 4
+ColumnLimit: 100
+AccessModifierOffset: -4
+NamespaceIndentation: None
+
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AlwaysBreakTemplateDeclarations: Yes
+BreakConstructorInitializers: BeforeComma
+PackConstructorInitializers: Never
+InsertBraces: true
+InsertNewlineAtEOF: true
+FixNamespaceComments: true
+
+IncludeBlocks: Regroup
+IncludeCategories:
+  # 1. Project headers
+  - Regex: '^"matching_engine/'
+    Priority: 1
+  # 2. Third-party headers
+  - Regex: '^<(gtest|gmock|benchmark)/'
+    Priority: 2
+  # 3. Standard library
+  - Regex: '^<[a-z_]+>$'
+    Priority: 3
+  - Regex: '.*'
+    Priority: 4
+SortIncludes: CaseSensitive

@@ -1,0 +1,39 @@
+name: Bug report
+description: Incorrect matching, crashes, non-deterministic output, or other defects
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What went wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Minimal orders file and config, plus the exact command you ran.
+      render: csv
+      value: |
+        timestamp,type,order_id,symbol,side,price,quantity,time_in_force,client_id
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. actual output
+      description: Which SPEC section or requirement ID (e.g. FR-6, I-3) is violated?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, compiler and build preset
+      placeholder: macOS 15, AppleClang 17, release

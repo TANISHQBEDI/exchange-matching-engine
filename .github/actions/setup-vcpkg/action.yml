@@ -1,0 +1,45 @@
+name: Setup vcpkg
+description: >
+  Clone vcpkg at the baseline pinned in vcpkg.json, bootstrap it, and restore the
+  binary package cache so dependencies are only compiled once per runner/compiler.
+
+inputs:
+  cache-key:
+    description: Distinguishes caches between compilers/configurations
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Read vcpkg baseline
+      id: baseline
+      shell: bash
+      run: echo "commit=$(jq -r '."builtin-baseline"' vcpkg.json)" >> "$GITHUB_OUTPUT"
+
+    - name: Clone vcpkg
+      shell: bash
+      run: |
+        # Partial clone: full history (needed for manifest versioning) without file blobs.
+        git clone --quiet --filter=blob:none https://github.com/microsoft/vcpkg "${{ runner.temp }}/vcpkg"
+        git -C "${{ runner.temp }}/vcpkg" checkout --quiet "${{ steps.baseline.outputs.commit }}"
+        mkdir -p "${{ runner.temp }}/vcpkg-cache"
+        echo "VCPKG_ROOT=${{ runner.temp }}/vcpkg" >> "$GITHUB_ENV"
+        echo "VCPKG_DEFAULT_BINARY_CACHE=${{ runner.temp }}/vcpkg-cache" >> "$GITHUB_ENV"
+        echo "VCPKG_DISABLE_METRICS=1" >> "$GITHUB_ENV"
+
+    - name: Bootstrap vcpkg (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: '& "${{ runner.temp }}\vcpkg\bootstrap-vcpkg.bat" -disableMetrics'
+
+    - name: Bootstrap vcpkg (Unix)
+      if: runner.os != 'Windows'
+      shell: bash
+      run: '"${{ runner.temp }}/vcpkg/bootstrap-vcpkg.sh" -disableMetrics'
+
+    - name: Restore vcpkg binary cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/vcpkg-cache
+        key: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json') }}
+        restore-keys: vcpkg-${{ runner.os }}-${{ inputs.cache-key }}-

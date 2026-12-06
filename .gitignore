@@ -1,0 +1,28 @@
+# Build output
+build/
+out/
+cmake-build-*/
+compile_commands.json
+
+# vcpkg
+vcpkg_installed/
+
+# Tooling caches
+.cache/
+.clangd/
+
+# IDEs / editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Run artifacts
+*.profraw
+*.profdata
+perf.data*
