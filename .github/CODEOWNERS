@@ -1,10 +1,9 @@
 # Code owners are requested for review automatically on PRs touching their paths.
 # Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
-# Replace OWNER with your GitHub username. Later rules take precedence.
 
-*                       @OWNER
+*                       @TANISHQBEDI
 
 # Core matching logic and CI/security configuration need the most scrutiny.
-/src/core/              @OWNER
-/include/               @OWNER
-/.github/               @OWNER
+/src/core/              @TANISHQBEDI
+/include/               @TANISHQBEDI
+/.github/               @TANISHQBEDI

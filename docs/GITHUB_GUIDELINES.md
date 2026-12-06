@@ -196,7 +196,7 @@ GitHub recognises these files and surfaces them in the UI (the repository's *Com
 | `CONTRIBUTING.md` | Dev setup and workflow | ✅ |
 | `CODE_OF_CONDUCT.md` | Contributor Covenant 2.1 **[CCOV]** | ✅ |
 | `SECURITY.md` | How to report vulnerabilities privately **[GH-16]** | ✅ |
-| `.github/CODEOWNERS` | Automatic review requests **[GH-3]** | ✅ (set your username) |
+| `.github/CODEOWNERS` | Automatic review requests **[GH-3]** | ✅ |
 | `.github/ISSUE_TEMPLATE/*.yml` | Structured issue forms **[GH-13]** | ✅ |
 | `.github/pull_request_template.md` | PR description structure | ✅ |
 

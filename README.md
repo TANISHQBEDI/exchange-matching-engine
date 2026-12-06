@@ -1,6 +1,6 @@
 # Exchange Matching Engine
 
-[![CI](https://github.com/OWNER/exchange-matching-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/exchange-matching-engine/actions/workflows/ci.yml)
+[![CI](https://github.com/TANISHQBEDI/exchange-matching-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/TANISHQBEDI/exchange-matching-engine/actions/workflows/ci.yml)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 
