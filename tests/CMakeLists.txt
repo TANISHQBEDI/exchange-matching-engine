@@ -2,12 +2,14 @@ find_package(GTest CONFIG REQUIRED)
 include(GoogleTest)
 
 add_executable(matching_engine_unit_tests
+    unit/event_sink_test.cpp
     unit/events_test.cpp
     unit/message_test.cpp
+    unit/order_book_test.cpp
     unit/price_test.cpp
     unit/types_test.cpp
     unit/version_test.cpp
-    # Add new test files here, e.g. unit/order_book_test.cpp
+    # Add new test files here, e.g. unit/engine_test.cpp
 )
 
 target_link_libraries(matching_engine_unit_tests

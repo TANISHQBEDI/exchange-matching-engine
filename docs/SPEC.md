@@ -781,12 +781,12 @@ Each requirement ID (`FR-x`, `I-x`) maps to at least one named test.
 - [x] Push to GitHub, first green CI run
 - [x] Protect `main` with a repository ruleset (GITHUB_GUIDELINES §6)
 
-### Phase 1: Core book, single instrument (Weeks 1–2)
+### Phase 1: Core book, single instrument (Weeks 1–2) ✅
 - [x] Strong value types (`Price`, `Quantity`, `OrderId`, `ClientId`, `Timestamp`) and enums (`Side`, `OrderType`, `TimeInForce`, `ExecStatus`, `Reason`)
 - [x] `Message` and event types (`ExecutionReport`, `Trade`, `MarketDataUpdate`)
 - [x] Fixed-point price parser (with tests and a fuzz target)
-- [ ] `OrderBook` with GTC limit orders, cancel, price-time matching, partial fills (standard containers)
-- [ ] `EventSink` port and in-memory sink; unit tests for FR-2, FR-3, FR-4, FR-8
+- [x] `OrderBook` with GTC limit orders, cancel, price-time matching, partial fills (standard containers)
+- [x] `EventSink` port and in-memory sink; unit tests for FR-2, FR-3, FR-4, FR-8
 
 ### Phase 2: Full semantics and I/O (Weeks 2–3)
 - [ ] Market orders, IOC, FOK, modify (FR-5 – FR-9)
