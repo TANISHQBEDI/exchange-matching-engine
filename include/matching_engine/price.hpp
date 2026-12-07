@@ -10,6 +10,7 @@
 #include "matching_engine/types.hpp"
 
 #include <optional>
+#include <string>
 #include <string_view>
 
 namespace matching_engine {
@@ -29,6 +30,13 @@ namespace matching_engine {
 ///         is not a valid price or does not fit in `std::int64_t`. Callers
 ///         report `std::nullopt` as MALFORMED (SPEC §5.3).
 [[nodiscard]] std::optional<Price> parse_price(std::string_view text) noexcept;
+
+/// @brief Formats a Price with exactly four decimals, e.g. `1'005'000` -> `"100.5000"`.
+///
+/// The output format of every CSV file (SPEC §7). Exact, like parse_price: no
+/// floating point. `parse_price(format_price(p)) == p` for every price p except
+/// the most negative int64_t, which is outside parse_price's symmetric range.
+[[nodiscard]] std::string format_price(Price price);
 
 } // namespace matching_engine
 

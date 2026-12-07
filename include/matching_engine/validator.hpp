@@ -29,6 +29,9 @@ struct InstrumentSpec {
     Quantity lot_size{}; ///< Quantities must be a multiple of this.
     Price min_price{};   ///< Lowest allowed limit price (inclusive).
     Price max_price{};   ///< Highest allowed limit price (inclusive).
+
+    /// Field-by-field comparison; lets tests compare whole specs.
+    friend constexpr bool operator==(const InstrumentSpec&, const InstrumentSpec&) = default;
 };
 
 /// Index of an InstrumentId that names no instrument. Input adapters use it
