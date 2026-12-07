@@ -772,18 +772,18 @@ Each requirement ID (`FR-x`, `I-x`) maps to at least one named test.
 
 ## 14. Roadmap
 
-### Phase 0: Project setup (Week 1)
+### Phase 0: Project setup (Week 1) ✅
 - [x] CMake project with `matching_engine_core` target and presets (debug, release, profile, asan, tsan)
 - [x] vcpkg manifest, GoogleTest wired in, one passing test
 - [x] `.clang-format`, `.clang-tidy`, `.editorconfig`, pre-commit hooks, coding standards document
 - [x] CI: format, lint, build matrix, tests, sanitizers
 - [x] `LICENSE`, `CONTRIBUTING.md`, `CHANGELOG.md`, PR/issue templates; ADR-0001 to ADR-0003
 - [x] Push to GitHub, first green CI run
-- [ ] Protect `main` with a repository ruleset (GITHUB_GUIDELINES §6)
+- [x] Protect `main` with a repository ruleset (GITHUB_GUIDELINES §6)
 
 ### Phase 1: Core book, single instrument (Weeks 1–2)
 - [x] Strong value types (`Price`, `Quantity`, `OrderId`, `ClientId`, `Timestamp`) and enums (`Side`, `OrderType`, `TimeInForce`, `ExecStatus`, `Reason`)
-- [ ] `Message` and event types (`ExecutionReport`, `Trade`, `MarketDataUpdate`)
+- [x] `Message` and event types (`ExecutionReport`, `Trade`, `MarketDataUpdate`)
 - [ ] Fixed-point price parser (with tests and a fuzz target)
 - [ ] `OrderBook` with GTC limit orders, cancel, price-time matching, partial fills (standard containers)
 - [ ] `EventSink` port and in-memory sink; unit tests for FR-2, FR-3, FR-4, FR-8
