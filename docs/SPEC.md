@@ -260,9 +260,16 @@ Every message is validated before it touches the book. A failure produces a sing
 | `PRICE_NOT_ON_TICK` | The price is not a multiple of the tick size. |
 | `PRICE_OUT_OF_BAND` | The price is outside the instrument's `[min_price, max_price]`. |
 | `INVALID_TIF` | `MARKET` + `GTC`. |
-| `TIMESTAMP_REGRESSION` | The timestamp is earlier than the previous message's timestamp. |
+| `TIMESTAMP_REGRESSION` | The timestamp is earlier than the previous **accepted** message's timestamp. Equal timestamps are allowed. |
 
 **Validation order is fixed** and matches the table, top to bottom. The first failing check is the reported reason. Fixing the order keeps output deterministic when several checks fail at once.
+
+Precise rules that follow from the table:
+
+- **A missing required field is `MALFORMED`**, for example a `LIMIT` or `MODIFY` without a price. Fields that a message type does not use (§6.3) are ignored, whatever they contain.
+- **A rejection has no other effect.** A rejected `LIMIT`/`MARKET` does not use up its `order_id`, and a rejected message does not move the clock that `TIMESTAMP_REGRESSION` compares against.
+- **An `order_id` is used for the whole session** once a new order with that id is accepted, even after the order has filled or been cancelled.
+- **A `CANCEL`/`MODIFY` must name the order's own symbol.** An id that is live on a different instrument is `UNKNOWN_ORDER`.
 
 ### 5.4 Outputs
 
@@ -790,7 +797,7 @@ Each requirement ID (`FR-x`, `I-x`) maps to at least one named test.
 
 ### Phase 2: Full semantics and I/O (Weeks 2–3)
 - [x] Market orders, IOC, FOK, modify (FR-5 – FR-9)
-- [ ] Validator with all reason codes (§5.3)
+- [x] Validator with all reason codes (§5.3)
 - [ ] CSV reader and writers (`matching_engine_io`), `matching_engine_replay` CLI
 - [ ] Golden scenario tests and determinism check in CI
 

@@ -484,3 +484,25 @@ TEST_F(OrderBookTest, CancellingAnUnknownOrderDoesNothing) {
     EXPECT_TRUE(sink.events().empty());
     EXPECT_EQ(book.order_count(), 1U);
 }
+
+// ---------------------------------------------------------------------------
+// Ownership lookup (used by validation: UNKNOWN_ORDER, NOT_OWNER)
+// ---------------------------------------------------------------------------
+
+TEST_F(OrderBookTest, OwnerOfReturnsTheClientOfARestingOrder) {
+    add(1, mx::Side::Buy, "100.00", 500, mx::TimeInForce::Gtc, /*client=*/11);
+
+    EXPECT_EQ(book.owner_of(mx::OrderId{1}), std::optional{mx::ClientId{11}});
+}
+
+TEST_F(OrderBookTest, OwnerOfIsEmptyForOrdersThatAreNotResting) {
+    sell(1, "100.50", 100);
+    buy(2, "100.50", 100); // fills order 1 completely
+    buy(3, "99.00", 100);
+    cancel(3);
+
+    EXPECT_EQ(book.owner_of(mx::OrderId{1}), std::nullopt); // filled
+    EXPECT_EQ(book.owner_of(mx::OrderId{2}), std::nullopt); // filled on arrival
+    EXPECT_EQ(book.owner_of(mx::OrderId{3}), std::nullopt); // cancelled
+    EXPECT_EQ(book.owner_of(mx::OrderId{4}), std::nullopt); // never existed
+}
