@@ -130,7 +130,9 @@ INSTANTIATE_TEST_SUITE_P(
         BadConfig{"BadMaxPrice", std::string{kHeader} + "ACME,0.01,1,0.01,\n", "line 2: max_price"},
         BadConfig{"InvertedBand", std::string{kHeader} + "ACME,0.01,1,2.00,1.00\n",
                   "line 2: min_price must not be greater than max_price"}),
-    [](const ::testing::TestParamInfo<BadConfig>& info) { return std::string{info.param.name}; });
+    [](const ::testing::TestParamInfo<BadConfig>& param_info) {
+        return std::string{param_info.param.name}; // "info" would shadow the macro's own parameter
+    });
 
 // ---------------------------------------------------------------------------
 // SymbolTable
