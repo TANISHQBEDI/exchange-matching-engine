@@ -85,8 +85,8 @@ void OrderBook::add_market(const MarketOrder& order, EventSink& sink) {
     publish_bbo_if_changed(order.timestamp, sink);
 }
 
-void OrderBook::cancel(Timestamp timestamp, OrderId order_id, EventSink& sink) {
-    const auto found = orders_.find(order_id);
+void OrderBook::cancel(const CancelRequest& request, EventSink& sink) {
+    const auto found = orders_.find(request.order_id);
     if (found == orders_.end()) {
         return; // unknown order: the validator reports UNKNOWN_ORDER instead
     }
@@ -97,7 +97,7 @@ void OrderBook::cancel(Timestamp timestamp, OrderId order_id, EventSink& sink) {
     erase_order(found);
 
     sink.on_execution_report(ExecutionReport{
-        .timestamp = timestamp,
+        .timestamp = request.timestamp,
         .instrument = instrument_,
         .order_id = cancelled.order_id,
         .client_id = cancelled.client_id,
@@ -107,7 +107,7 @@ void OrderBook::cancel(Timestamp timestamp, OrderId order_id, EventSink& sink) {
         .reason = Reason::ClientRequest,
     });
 
-    publish_bbo_if_changed(timestamp, sink);
+    publish_bbo_if_changed(request.timestamp, sink);
 }
 
 void OrderBook::modify(const ModifyRequest& request, EventSink& sink) {
@@ -176,6 +176,14 @@ std::optional<PriceQuantity> OrderBook::best_ask() const {
 
 bool OrderBook::contains(OrderId order_id) const {
     return orders_.contains(order_id);
+}
+
+std::optional<ClientId> OrderBook::owner_of(OrderId order_id) const {
+    const auto found = orders_.find(order_id);
+    if (found == orders_.end()) {
+        return std::nullopt;
+    }
+    return found->second.position->client_id;
 }
 
 bool OrderBook::invariants_hold() const {
