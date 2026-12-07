@@ -333,6 +333,10 @@ timestamp,type,order_id,symbol,side,price,quantity,time_in_force,client_id
 | `time_in_force` | `GTC`/`IOC`/`FOK` | `IOC`/`FOK` | empty | empty |
 | `client_id` | required | required | must match owner | must match owner |
 
+**Decoding rules.** Each line is decoded on its own. A line is `MALFORMED` if it has a number of fields other than 9; if a required field is missing or does not parse (integers are plain decimal digits, with no sign, spaces or exponent, except that `quantity` may be negative); or if a field the table marks as empty is not. A malformed line is rejected and reading continues with the next line. The file itself is fatal only if its header row is missing or different. Blank lines are skipped, and a `\r\n` line ending reads the same as `\n`.
+
+Content checks stay with the validator, so every input format gets the same reason codes. An unknown symbol is `UNKNOWN_SYMBOL` (the output still shows the symbol as sent). A non-positive quantity is `INVALID_QUANTITY`. A price on a market order is `INVALID_PRICE`. `GTC` on a market order is `INVALID_TIF`.
+
 ### 6.4 Order file: binary
 
 CSV parsing is too slow for the throughput target, so benchmarks and large replays use a fixed-size binary record. The format is little-endian and has no header. Each record is **48 bytes**:
@@ -377,6 +381,8 @@ seq,timestamp,symbol,order_id,client_id,side,status,filled_qty,fill_price,remain
 | `fill_price` | Price of this fill. Empty if no fill. |
 | `remaining_qty` | Open quantity **after** this event. |
 | `reason` | Reason code for `REJECTED` and `CANCELLED`, otherwise empty. |
+| `side` | The order's side. Empty on the `REJECTED` report of a message that has no side: a cancel, a modify, or a malformed line. |
+| `symbol` | As sent. Empty on the `REJECTED` report of a line whose symbol could not be read. |
 
 Cancellation reasons: `CLIENT_REQUEST`, `IOC_REMAINDER`, `FOK_UNFILLABLE`, `NO_LIQUIDITY`.
 
@@ -798,12 +804,13 @@ Each requirement ID (`FR-x`, `I-x`) maps to at least one named test.
 ### Phase 2: Full semantics and I/O (Weeks 2–3)
 - [x] Market orders, IOC, FOK, modify (FR-5 – FR-9)
 - [x] Validator with all reason codes (§5.3)
-- [ ] CSV reader and writers (`matching_engine_io`), `matching_engine_replay` CLI
+- [x] CSV reader and writers (`matching_engine_io`)
+- [ ] `matching_engine_replay` CLI
 - [ ] Golden scenario tests and determinism check in CI
 
 ### Phase 3: Multi-instrument and verification (Week 3)
 - [x] `Engine`: validation, instrument router (FR-10) and global `seq`/`trade_id`
-- [ ] Config loader
+- [x] Config loader (`io::read_instruments`)
 - [ ] Reference engine and randomized differential tests
 - [ ] Invariant audit tool; coverage gate enabled
 
