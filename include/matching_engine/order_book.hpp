@@ -20,19 +20,42 @@
 
 namespace matching_engine {
 
-/// @brief A new limit order that has already passed validation (SPEC §5.3).
-///
-/// Unlike Message, every field here is required and already checked: the price
-/// is present and positive, the quantity is positive, and the order ID is new.
-/// Making the validator produce this type means the book never has to handle
-/// an invalid order ("make invalid states unrepresentable").
+// ---------------------------------------------------------------------------
+// Validated requests
+//
+// The validator (SPEC §5.3) turns each accepted Message into one of these.
+// Unlike Message, every field is required and already checked, so the book
+// never has to handle an invalid request ("make invalid states
+// unrepresentable"). For example, a MarketOrder has no price field at all.
+// ---------------------------------------------------------------------------
+
+/// @brief A new limit order: trade at `price` or better (SPEC §2.1).
 struct LimitOrder {
+    Timestamp timestamp{};       ///< Time of the message; copied into every resulting event.
+    OrderId order_id{};          ///< New, unique order ID.
+    ClientId client_id{};        ///< Owner of the order.
+    Side side{};                 ///< Buy or sell.
+    Price price{};               ///< Limit: the worst price the owner accepts. Positive.
+    Quantity quantity{};         ///< Quantity to trade. Positive.
+    TimeInForce time_in_force{}; ///< What happens to an unfilled remainder (default GTC).
+};
+
+/// @brief A new market order: trade now at any available price (FR-7).
+struct MarketOrder {
     Timestamp timestamp{}; ///< Time of the message; copied into every resulting event.
     OrderId order_id{};    ///< New, unique order ID.
     ClientId client_id{};  ///< Owner of the order.
     Side side{};           ///< Buy or sell.
-    Price price{};         ///< Limit: the worst price the owner accepts.
-    Quantity quantity{};   ///< Quantity to trade; positive.
+    Quantity quantity{};   ///< Quantity to trade. Positive.
+    TimeInForce time_in_force{TimeInForce::Ioc}; ///< IOC or FOK; never GTC (INVALID_TIF).
+};
+
+/// @brief A request to change a resting order's price and open quantity (FR-9, SPEC §5.2).
+struct ModifyRequest {
+    Timestamp timestamp{}; ///< Time of the message; copied into every resulting event.
+    OrderId order_id{};    ///< The resting order to change; live and owned by the sender.
+    Price price{};         ///< New limit price. Positive.
+    Quantity quantity{};   ///< New open (remaining) quantity. Positive.
 };
 
 /// @brief The bids and asks of one instrument, matched by price-time priority.
@@ -42,31 +65,52 @@ struct LimitOrder {
 /// SequencingEventSink. The sink is passed per call rather than stored, so the
 /// book holds no reference to the outside world.
 ///
-/// Phase 1 scope: GTC limit orders and cancels. Market orders, IOC, FOK and
-/// modify follow in Phase 2 (SPEC §14).
+/// Preconditions are the validator's job (SPEC §5.3): order IDs are new for
+/// adds and live for cancels and modifies. A cancel or modify of an unknown ID
+/// is ignored, so the book stays consistent even if that is ever violated.
 class OrderBook {
 public:
     /// Creates an empty book for @p instrument.
     explicit OrderBook(InstrumentId instrument) noexcept
         : instrument_{instrument} {}
 
-    /// @brief Adds a GTC limit order: matches it, then rests any remainder (FR-2 – FR-4).
+    /// @brief Adds a limit order (FR-2 – FR-6).
     ///
     /// Emits ACCEPTED, then for each fill a trade, the resting order's report,
-    /// the aggressor's report and a TRADE update, and finally a BBO update if
-    /// the top of the book changed.
-    ///
-    /// @pre `order.order_id` is not live in this book (the validator checks it).
+    /// the aggressor's report and a TRADE update. What happens to an unfilled
+    /// remainder depends on the time in force:
+    ///   - GTC: rests on the book silently (ACCEPTED already covered it).
+    ///   - IOC: CANCELLED with reason IOC_REMAINDER.
+    ///   - FOK: checked BEFORE any matching. If the full quantity cannot be
+    ///     filled within the limit: CANCELLED with reason FOK_UNFILLABLE, no
+    ///     trades, and the book is unchanged.
+    /// Finally a BBO update if the top of the book changed.
     void add_limit(const LimitOrder& order, EventSink& sink);
+
+    /// @brief Adds a market order (FR-7): like an IOC or FOK limit order without a limit.
+    ///
+    /// An unfilled IOC remainder is CANCELLED with reason NO_LIQUIDITY. A market
+    /// order never rests: a GTC time in force (rejected by the validator) is
+    /// treated as IOC.
+    void add_market(const MarketOrder& order, EventSink& sink);
 
     /// @brief Cancels a resting order at its owner's request (FR-8).
     ///
     /// Emits CANCELLED with reason CLIENT_REQUEST, then a BBO update if the top
     /// of the book changed.
-    ///
-    /// @pre @p order_id is live in this book, and the request comes from its
-    ///      owner (the validator checks both).
     void cancel(Timestamp timestamp, OrderId order_id, EventSink& sink);
+
+    /// @brief Changes a resting order's price and/or open quantity (FR-9, SPEC §5.2).
+    ///
+    /// Emits MODIFIED with the new open quantity. Then:
+    ///   - same price, same or lower quantity: updated in place, and the order
+    ///     KEEPS its time priority;
+    ///   - higher quantity or a new price: the order LOSES priority. It is taken
+    ///     off the book and re-entered like a new GTC order, so a new price that
+    ///     crosses the spread trades immediately, and any remainder rests at the
+    ///     back of its level.
+    /// Finally a BBO update if the top of the book changed.
+    void modify(const ModifyRequest& request, EventSink& sink);
 
     /// @return The highest bid price and the total quantity resting there, if any.
     [[nodiscard]] std::optional<PriceQuantity> best_bid() const;
@@ -112,19 +156,45 @@ private:
 
     /// Where a resting order lives, so a cancel can find it without searching.
     struct OrderLocation {
-        Side side;
+        Side side{};
         Price price;
         std::list<RestingOrder>::iterator position;
     };
 
-    template <typename Levels>
-    void match(LimitOrder& aggressor, Levels& opposite_levels, EventSink& sink);
+    using OrderIndex = std::map<OrderId, OrderLocation>;
+
+    /// The incoming side of a match: a new order, or a modified order being
+    /// re-entered. `limit` is empty for a market order, which takes any price.
+    struct Aggressor {
+        Timestamp timestamp;
+        OrderId order_id;
+        ClientId client_id;
+        Side side{};
+        std::optional<Price> limit;
+        Quantity remaining;
+    };
+
+    /// Runs @p aggressor against the book according to @p time_in_force: the
+    /// FOK pre-check, matching, then resting or cancelling the remainder.
+    void execute(Aggressor& aggressor, TimeInForce time_in_force, EventSink& sink);
 
     template <typename Levels>
-    void rest(const LimitOrder& order, Levels& own_side);
+    void match(Aggressor& aggressor, Levels& opposite_levels, EventSink& sink);
 
     template <typename Levels>
-    void remove(const OrderLocation& location, Levels& levels);
+    [[nodiscard]] static bool can_fill_completely(const Aggressor& aggressor,
+                                                  const Levels& opposite_levels);
+
+    template <typename Levels>
+    void rest(const Aggressor& aggressor, Price price, Levels& own_side);
+
+    template <typename Levels>
+    void remove_from_level(const OrderLocation& location, Levels& levels);
+
+    /// Takes a resting order off its level and out of the index.
+    void erase_order(OrderIndex::iterator found);
+
+    void report_cancelled(const Aggressor& aggressor, Reason reason, EventSink& sink) const;
 
     void publish_bbo_if_changed(Timestamp timestamp, EventSink& sink);
 
@@ -142,7 +212,7 @@ private:
     // Ordered map rather than unordered_map: iteration order is deterministic
     // (SPEC §8.1), and no hash function is needed for OrderId. O(log n) is fine
     // for version 1.
-    std::map<OrderId, OrderLocation> orders_;
+    OrderIndex orders_;
 
     // The top of book as last published, to detect changes (FR-13).
     std::optional<PriceQuantity> published_bid_;

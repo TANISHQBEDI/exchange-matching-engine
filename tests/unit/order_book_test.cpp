@@ -7,7 +7,6 @@
 
 #include "matching_engine/event_sink.hpp"
 #include "matching_engine/order_book.hpp"
-#include "matching_engine/price.hpp"
 
 #include <gtest/gtest.h>
 
@@ -18,82 +17,20 @@
 #include <variant>
 #include <vector>
 
-#include "printers.hpp"
+#include "order_book_fixture.hpp"
 
 namespace mx = matching_engine;
 
+using mx::test_support::kAcme;
+using mx::test_support::kTime;
+using mx::test_support::level;
+using mx::test_support::only;
+using mx::test_support::px;
+using mx::test_support::qty;
+
 namespace {
 
-constexpr mx::InstrumentId kAcme{0};
-constexpr mx::Timestamp kTime{1'000};
-
-/// "100.50" -> Price{1'005'000}. Reads far better in tests than raw integers.
-mx::Price px(std::string_view text) {
-    const auto parsed = mx::parse_price(text);
-    if (!parsed) {
-        ADD_FAILURE() << "bad price literal in test: " << text;
-        return mx::Price{};
-    }
-    return *parsed;
-}
-
-mx::Quantity qty(std::int64_t value) {
-    return mx::Quantity{value};
-}
-
-mx::PriceQuantity level(std::string_view price, std::int64_t quantity) {
-    return mx::PriceQuantity{.price = px(price), .quantity = qty(quantity)};
-}
-
-/// The events of one kind, in order. Lets a test look at just the trades.
-template <typename T>
-std::vector<T> only(const std::vector<mx::Event>& events) {
-    std::vector<T> result;
-    for (const mx::Event& event : events) {
-        if (const T* item = std::get_if<T>(&event)) {
-            result.push_back(*item);
-        }
-    }
-    return result;
-}
-
-/// Every test starts with an empty ACME book and a sink that records events.
-/// Helpers check the SPEC §9 invariants after every operation.
-class OrderBookTest : public ::testing::Test {
-public:
-    mx::OrderBook book{kAcme};
-    mx::InMemoryEventSink sink;
-
-    void add(std::uint64_t id, mx::Side side, std::string_view price, std::int64_t quantity,
-             std::uint64_t client = 1) {
-        book.add_limit(
-            mx::LimitOrder{
-                .timestamp = kTime,
-                .order_id = mx::OrderId{id},
-                .client_id = mx::ClientId{client},
-                .side = side,
-                .price = px(price),
-                .quantity = qty(quantity),
-            },
-            sink);
-        EXPECT_TRUE(book.invariants_hold()) << "after adding order " << id;
-    }
-
-    void buy(std::uint64_t id, std::string_view price, std::int64_t quantity) {
-        add(id, mx::Side::Buy, price, quantity);
-    }
-
-    void sell(std::uint64_t id, std::string_view price, std::int64_t quantity) {
-        add(id, mx::Side::Sell, price, quantity);
-    }
-
-    void cancel(std::uint64_t id) {
-        book.cancel(kTime, mx::OrderId{id}, sink);
-        EXPECT_TRUE(book.invariants_hold()) << "after cancelling order " << id;
-    }
-
-    [[nodiscard]] std::vector<mx::Trade> trades() const { return only<mx::Trade>(sink.events()); }
-};
+class OrderBookTest : public mx::test_support::OrderBookFixture {};
 
 } // namespace
 
@@ -109,7 +46,7 @@ TEST_F(OrderBookTest, StartsEmpty) {
 }
 
 TEST_F(OrderBookTest, RestingBuyIsAcknowledgedThenPublishedAsBestBid) {
-    add(1, mx::Side::Buy, "100.00", 500, /*client=*/11);
+    add(1, mx::Side::Buy, "100.00", 500, mx::TimeInForce::Gtc, /*client=*/11);
 
     const std::vector<mx::Event> expected{
         mx::ExecutionReport{
@@ -460,7 +397,7 @@ TEST(OrderBookWorkedExample, MatchesTheSpecRecordByRecord) {
 // ---------------------------------------------------------------------------
 
 TEST_F(OrderBookTest, CancelRemovesTheOrderAndReportsClientRequest) {
-    add(1, mx::Side::Buy, "100.00", 500, /*client=*/11);
+    add(1, mx::Side::Buy, "100.00", 500, mx::TimeInForce::Gtc, /*client=*/11);
     sink.clear();
 
     cancel(1);

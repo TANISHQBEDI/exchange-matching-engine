@@ -789,7 +789,7 @@ Each requirement ID (`FR-x`, `I-x`) maps to at least one named test.
 - [x] `EventSink` port and in-memory sink; unit tests for FR-2, FR-3, FR-4, FR-8
 
 ### Phase 2: Full semantics and I/O (Weeks 2–3)
-- [ ] Market orders, IOC, FOK, modify (FR-5 – FR-9)
+- [x] Market orders, IOC, FOK, modify (FR-5 – FR-9)
 - [ ] Validator with all reason codes (§5.3)
 - [ ] CSV reader and writers (`matching_engine_io`), `matching_engine_replay` CLI
 - [ ] Golden scenario tests and determinism check in CI
