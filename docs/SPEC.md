@@ -802,7 +802,8 @@ Each requirement ID (`FR-x`, `I-x`) maps to at least one named test.
 - [ ] Golden scenario tests and determinism check in CI
 
 ### Phase 3: Multi-instrument and verification (Week 3)
-- [ ] Config loader, instrument router (FR-10)
+- [x] `Engine`: validation, instrument router (FR-10) and global `seq`/`trade_id`
+- [ ] Config loader
 - [ ] Reference engine and randomized differential tests
 - [ ] Invariant audit tool; coverage gate enabled
 
