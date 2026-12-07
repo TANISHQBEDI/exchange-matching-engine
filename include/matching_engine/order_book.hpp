@@ -156,7 +156,7 @@ private:
 
     /// Where a resting order lives, so a cancel can find it without searching.
     struct OrderLocation {
-        Side side;
+        Side side{};
         Price price;
         std::list<RestingOrder>::iterator position;
     };
@@ -169,7 +169,7 @@ private:
         Timestamp timestamp;
         OrderId order_id;
         ClientId client_id;
-        Side side;
+        Side side{};
         std::optional<Price> limit;
         Quantity remaining;
     };
