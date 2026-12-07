@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Core strong value types (`Price`, `Quantity`, `OrderId`, `ClientId`, `Timestamp`) and enums, with compile-time and unit tests.
+- Fixed-point price parser `parse_price` (exact decimal text to `Price`, no floating point), with parameterized tests.
 - Input `Message` and output event types (`ExecutionReport`, `Trade`, `MarketDataUpdate`), plus `InstrumentId`, `SequenceNumber` and `TradeId` strong types.
 - Project specification, coding standards and architecture decision records.
 - CMake build with presets (debug, release, profile, asan, tsan) and vcpkg dependency management.
