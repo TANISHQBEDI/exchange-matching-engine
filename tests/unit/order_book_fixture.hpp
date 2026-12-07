@@ -109,7 +109,7 @@ public:
     }
 
     void cancel(std::uint64_t id) {
-        book.cancel(kTime, OrderId{id}, sink);
+        book.cancel(CancelRequest{.timestamp = kTime, .order_id = OrderId{id}}, sink);
         EXPECT_TRUE(book.invariants_hold()) << "after cancelling order " << id;
     }
 

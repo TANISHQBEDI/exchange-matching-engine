@@ -38,6 +38,8 @@ struct LimitOrder {
     Price price{};               ///< Limit: the worst price the owner accepts. Positive.
     Quantity quantity{};         ///< Quantity to trade. Positive.
     TimeInForce time_in_force{}; ///< What happens to an unfilled remainder (default GTC).
+
+    friend constexpr bool operator==(const LimitOrder&, const LimitOrder&) = default;
 };
 
 /// @brief A new market order: trade now at any available price (FR-7).
@@ -48,6 +50,16 @@ struct MarketOrder {
     Side side{};           ///< Buy or sell.
     Quantity quantity{};   ///< Quantity to trade. Positive.
     TimeInForce time_in_force{TimeInForce::Ioc}; ///< IOC or FOK; never GTC (INVALID_TIF).
+
+    friend constexpr bool operator==(const MarketOrder&, const MarketOrder&) = default;
+};
+
+/// @brief A request to remove a resting order (FR-8).
+struct CancelRequest {
+    Timestamp timestamp{}; ///< Time of the message; copied into every resulting event.
+    OrderId order_id{};    ///< The resting order to remove; live and owned by the sender.
+
+    friend constexpr bool operator==(const CancelRequest&, const CancelRequest&) = default;
 };
 
 /// @brief A request to change a resting order's price and open quantity (FR-9, SPEC §5.2).
@@ -56,6 +68,8 @@ struct ModifyRequest {
     OrderId order_id{};    ///< The resting order to change; live and owned by the sender.
     Price price{};         ///< New limit price. Positive.
     Quantity quantity{};   ///< New open (remaining) quantity. Positive.
+
+    friend constexpr bool operator==(const ModifyRequest&, const ModifyRequest&) = default;
 };
 
 /// @brief The bids and asks of one instrument, matched by price-time priority.
@@ -98,7 +112,7 @@ public:
     ///
     /// Emits CANCELLED with reason CLIENT_REQUEST, then a BBO update if the top
     /// of the book changed.
-    void cancel(Timestamp timestamp, OrderId order_id, EventSink& sink);
+    void cancel(const CancelRequest& request, EventSink& sink);
 
     /// @brief Changes a resting order's price and/or open quantity (FR-9, SPEC §5.2).
     ///
@@ -120,6 +134,11 @@ public:
 
     /// @return Whether @p order_id is resting in this book.
     [[nodiscard]] bool contains(OrderId order_id) const;
+
+    /// @return The client that owns resting order @p order_id, or std::nullopt
+    ///         if it is not resting here (never existed, filled or cancelled).
+    ///         Used by validation for UNKNOWN_ORDER and NOT_OWNER (SPEC §5.3).
+    [[nodiscard]] std::optional<ClientId> owner_of(OrderId order_id) const;
 
     /// @return The number of resting orders on both sides.
     [[nodiscard]] std::size_t order_count() const noexcept { return orders_.size(); }

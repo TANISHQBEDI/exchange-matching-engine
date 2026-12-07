@@ -8,6 +8,7 @@ configure_file(
 add_library(matching_engine_core
     order_book.cpp
     price.cpp
+    validator.cpp
     version.cpp
     # Add new source files here, e.g. engine.cpp
 )
