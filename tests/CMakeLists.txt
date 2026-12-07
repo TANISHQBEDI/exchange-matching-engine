@@ -4,6 +4,7 @@ include(GoogleTest)
 add_executable(matching_engine_unit_tests
     unit/events_test.cpp
     unit/message_test.cpp
+    unit/price_test.cpp
     unit/types_test.cpp
     unit/version_test.cpp
     # Add new test files here, e.g. unit/order_book_test.cpp
