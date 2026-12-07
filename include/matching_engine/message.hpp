@@ -17,22 +17,22 @@ namespace matching_engine {
 ///
 /// Plain data with no invariants of its own. Which fields are required for
 /// which message type is checked by validation (SPEC §5.3), not here. Fields
-/// follow the CSV column order of SPEC §6.3, and every field starts at zero so
+/// follow the CSV column order of SPEC §6.3, and every field has a default so
 /// that fields a message type does not use are zero rather than garbage (ES.20).
 ///
 /// Trivially copyable so it can be stored in queues and ring buffers on the hot
 /// path without allocation.
 struct Message {
-    Timestamp timestamp;     ///< Event time; must not decrease from one message to the next.
-    OrderType type{};        ///< Which action this message requests.
-    OrderId order_id;        ///< The new order's ID, or the target of a cancel/modify.
-    InstrumentId instrument; ///< Instrument index, resolved from the symbol by the input adapter.
-    Side side{};             ///< Buy or sell. Unused for cancel and modify.
-    std::optional<Price> price;  ///< Limit price, or the new price of a modify. Empty for market
-                                 ///< orders and cancels: "no price" must differ from "price 0".
-    Quantity quantity;           ///< Order size, or the new size of a modify. Unused for cancel.
-    TimeInForce time_in_force{}; ///< GTC, IOC or FOK. Unused for cancel and modify.
-    ClientId client_id;          ///< Sender; for cancel/modify it must match the order's owner.
+    Timestamp timestamp{};     ///< Event time; must not decrease from one message to the next.
+    OrderType type{};          ///< Which action this message requests.
+    OrderId order_id{};        ///< The new order's ID, or the target of a cancel/modify.
+    InstrumentId instrument{}; ///< Instrument index, resolved from the symbol by the input adapter.
+    Side side{};               ///< Buy or sell. Unused for cancel and modify.
+    std::optional<Price> price{}; ///< Limit price, or the new price of a modify. Empty for market
+                                  ///< orders and cancels: "no price" must differ from "price 0".
+    Quantity quantity{};          ///< Order size, or the new size of a modify. Unused for cancel.
+    TimeInForce time_in_force{};  ///< GTC, IOC or FOK. Unused for cancel and modify.
+    ClientId client_id{};         ///< Sender; for cancel/modify it must match the order's owner.
 };
 
 } // namespace matching_engine
