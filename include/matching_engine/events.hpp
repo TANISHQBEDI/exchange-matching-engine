@@ -33,6 +33,9 @@ struct ExecutionReport {
                                        ///< (accepted, rejected, cancelled, modified).
     Quantity remaining_qty{};          ///< Quantity still open after this event.
     Reason reason{};                   ///< Why the order was rejected or cancelled; otherwise None.
+
+    /// Field-by-field comparison; lets tests compare whole events.
+    friend constexpr bool operator==(const ExecutionReport&, const ExecutionReport&) = default;
 };
 
 /// @brief One match between an aggressor and a resting order (SPEC §7.2).
@@ -46,6 +49,9 @@ struct Trade {
     Price price{};             ///< Always the resting order's price, so never empty (I-7).
     Quantity quantity{};       ///< Quantity exchanged; always positive.
     Side aggressor_side{};     ///< Side of the incoming order that triggered the trade.
+
+    /// Field-by-field comparison; lets tests compare whole events.
+    friend constexpr bool operator==(const Trade&, const Trade&) = default;
 };
 
 /// @brief A price together with the quantity available or traded at it.
@@ -72,14 +78,16 @@ enum class MarketDataEvent : std::uint8_t {
 /// Unlike ExecutionReport, this is visible to every participant and contains no
 /// order or client IDs.
 struct MarketDataUpdate {
-    SequenceNumber seq{};               ///< Global output sequence number.
-    Timestamp timestamp{};              ///< Timestamp of the message that caused the change.
-    InstrumentId instrument{};          ///< Instrument whose market data changed.
-    MarketDataEvent event{};            ///< Which kind of update this is.
-    std::optional<PriceQuantity> bid{}; ///< Best bid. BBO only; empty when there are no buy orders.
-    std::optional<PriceQuantity>
-        ask{}; ///< Best ask. BBO only; empty when there are no sell orders.
+    SequenceNumber seq{};                ///< Global output sequence number.
+    Timestamp timestamp{};               ///< Timestamp of the message that caused the change.
+    InstrumentId instrument{};           ///< Instrument whose market data changed.
+    MarketDataEvent event{};             ///< Which kind of update this is.
+    std::optional<PriceQuantity> bid{};  ///< Best bid. BBO only; empty if there are no buy orders.
+    std::optional<PriceQuantity> ask{};  ///< Best ask. BBO only; empty if there are no sell orders.
     std::optional<PriceQuantity> last{}; ///< The trade's price and quantity. TRADE only.
+
+    /// Field-by-field comparison; lets tests compare whole events.
+    friend constexpr bool operator==(const MarketDataUpdate&, const MarketDataUpdate&) = default;
 };
 
 } // namespace matching_engine

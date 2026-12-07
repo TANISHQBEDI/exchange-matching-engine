@@ -6,9 +6,10 @@ configure_file(
     @ONLY)
 
 add_library(matching_engine_core
-    version.cpp
+    order_book.cpp
     price.cpp
-    # Add new source files here, e.g. order_book.cpp
+    version.cpp
+    # Add new source files here, e.g. engine.cpp
 )
 add_library(matching_engine::core ALIAS matching_engine_core)
 
