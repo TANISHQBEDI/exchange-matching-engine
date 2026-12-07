@@ -9,6 +9,10 @@
 #   misc-include-cleaner                  - unreliable with third-party umbrella headers
 #   misc-non-private-member-variables-in-classes - plain data structs are intentional (C.2)
 #   cppcoreguidelines-pro-type-union-access / -vararg - not used; revisit if needed
+#   readability-redundant-member-init     - flags `Price price{};` in structs, but that `{}` is what
+#                                           lets designated initializers omit the field without
+#                                           -Wmissing-field-initializers (GCC) and
+#                                           -Wmissing-designated-field-initializers (Clang) firing
 ---
 Checks: >
   -*,
@@ -29,7 +33,8 @@ Checks: >
   -readability-identifier-length,
   -misc-include-cleaner,
   -misc-non-private-member-variables-in-classes,
-  -cppcoreguidelines-pro-type-vararg
+  -cppcoreguidelines-pro-type-vararg,
+  -readability-redundant-member-init
 
 WarningsAsErrors: '*'
 HeaderFilterRegex: '.*/(include|src|apps|tests|bench|tools)/.*'

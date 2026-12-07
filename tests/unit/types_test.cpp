@@ -224,6 +224,51 @@ TEST(Timestamp, SupportsAllComparisons) {
 }
 
 // ===========================================================================
+// InstrumentId — index of an instrument in the config (SPEC §6.2, §6.4)
+// ===========================================================================
+
+// The binary record stores the instrument as a 2-byte index (SPEC §6.4).
+// Text symbols like "ACME" are translated to this ID at the I/O edge, so the
+// matching core never compares strings.
+static_assert(sizeof(mx::InstrumentId) == sizeof(std::uint16_t));
+static_assert(std::is_trivially_copyable_v<mx::InstrumentId>);
+static_assert(!std::is_convertible_v<std::uint16_t, mx::InstrumentId>);
+static_assert(!Addable<mx::InstrumentId>);
+
+TEST(InstrumentId, StoresIndexAndComparesForEquality) {
+    constexpr mx::InstrumentId acme{0};
+    constexpr mx::InstrumentId globx{1};
+
+    EXPECT_EQ(acme.value(), 0U);
+    EXPECT_EQ(acme, mx::InstrumentId{0});
+    EXPECT_NE(acme, globx);
+}
+
+// ===========================================================================
+// SequenceNumber and TradeId — assigned by the engine (SPEC §7, §11.1)
+// ===========================================================================
+
+// `seq` orders every output record across all files; `trade_id` numbers trades.
+// Both are counters the engine hands out, so they are distinct from each other
+// and from the client-supplied IDs.
+static_assert(sizeof(mx::SequenceNumber) == sizeof(std::uint64_t));
+static_assert(sizeof(mx::TradeId) == sizeof(std::uint64_t));
+static_assert(!std::is_convertible_v<std::uint64_t, mx::SequenceNumber>);
+static_assert(!std::is_convertible_v<std::uint64_t, mx::TradeId>);
+static_assert(!ComparableWith<mx::SequenceNumber, mx::TradeId>);
+static_assert(!ComparableWith<mx::TradeId, mx::OrderId>);
+
+TEST(SequenceNumber, IsOrdered) {
+    EXPECT_LT(mx::SequenceNumber{1}, mx::SequenceNumber{2});
+    EXPECT_EQ(mx::SequenceNumber{7}.value(), 7U);
+}
+
+TEST(TradeId, StoresValueAndComparesForEquality) {
+    EXPECT_EQ(mx::TradeId{1}, mx::TradeId{1});
+    EXPECT_NE(mx::TradeId{1}, mx::TradeId{2});
+}
+
+// ===========================================================================
 // Types must not mix with each other
 // ===========================================================================
 

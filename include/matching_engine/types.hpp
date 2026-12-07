@@ -70,6 +70,17 @@ using ClientId = StrongValue<struct ClientIdTag, std::uint64_t>;
 /// clock itself, which keeps replays deterministic (SPEC §8.1).
 using Timestamp = StrongValue<struct TimestampTag, std::uint64_t>;
 
+/// Index of an instrument in the instrument config (SPEC §6.2). Input adapters
+/// resolve symbols to IDs once, so the engine never compares strings.
+using InstrumentId = StrongValue<struct InstrumentIdTag, std::uint16_t>;
+
+/// Global output counter, starting at 1 and shared by all event streams, so the
+/// streams can be merged back into the exact order they were produced (SPEC §7, §8.2).
+using SequenceNumber = StrongValue<struct SequenceNumberTag, std::uint64_t>;
+
+/// Engine-assigned trade identifier: a global counter starting at 1 (SPEC §7.2).
+using TradeId = StrongValue<struct TradeIdTag, std::uint64_t>;
+
 /// @brief A number of shares (or contracts), in whole units.
 ///
 /// Unlike the other strong types, quantities support addition and subtraction:
