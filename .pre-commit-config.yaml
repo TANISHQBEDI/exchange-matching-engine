@@ -4,8 +4,11 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
+      # Fuzz corpus files are raw inputs: a trailing newline would change them.
       - id: trailing-whitespace
+        exclude: ^tests/fuzz/corpus/
       - id: end-of-file-fixer
+        exclude: ^tests/fuzz/corpus/
       - id: check-yaml
       - id: check-json
       - id: check-merge-conflict

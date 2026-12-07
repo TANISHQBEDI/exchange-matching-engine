@@ -50,6 +50,7 @@ All builds use [CMake presets](CMakePresets.json). Each preset builds into `buil
 | `profile` | Profiling (optimized + debug symbols) |
 | `asan` | AddressSanitizer + UndefinedBehaviorSanitizer |
 | `tsan` | ThreadSanitizer |
+| `fuzz` | libFuzzer targets under ASan + UBSan (LLVM Clang only, see below) |
 
 ```bash
 cmake --preset debug             # configure (first time takes a while: vcpkg builds GoogleTest)
@@ -58,6 +59,17 @@ ctest --preset debug             # run tests
 
 cmake --workflow --preset debug  # all three in one go
 ```
+
+Fuzzing ([libFuzzer](https://llvm.org/docs/LibFuzzer.html)) needs LLVM Clang. Apple's Xcode Clang does not ship libFuzzer, so on macOS use Homebrew's:
+
+```bash
+CXX=$(brew --prefix llvm)/bin/clang++ cmake --preset fuzz
+cmake --build --preset fuzz
+mkdir -p /tmp/corpus && cp tests/fuzz/corpus/price/* /tmp/corpus/
+build/fuzz/tests/fuzz/price_parser_fuzz -max_total_time=60 /tmp/corpus
+```
+
+A failure writes a `crash-<hash>` file with the offending input. Re-run the fuzzer with that file as its only argument to reproduce it, then add the input as a unit test.
 
 Static analysis:
 

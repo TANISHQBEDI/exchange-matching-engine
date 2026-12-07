@@ -55,6 +55,18 @@
         "CMAKE_BUILD_TYPE": "Debug",
         "MATCHING_ENGINE_SANITIZERS": "thread"
       }
+    },
+    {
+      "name": "fuzz",
+      "displayName": "libFuzzer + ASan + UBSan",
+      "description": "Fuzz targets under ASan and UBSan. Needs LLVM Clang (on macOS: CXX=$(brew --prefix llvm)/bin/clang++)",
+      "inherits": ["base", "unix-only"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "MATCHING_ENGINE_SANITIZERS": "address;undefined",
+        "MATCHING_ENGINE_BUILD_FUZZERS": "ON",
+        "MATCHING_ENGINE_BUILD_TESTS": "OFF"
+      }
     }
   ],
   "buildPresets": [
@@ -62,7 +74,8 @@
     { "name": "release", "configurePreset": "release" },
     { "name": "profile", "configurePreset": "profile" },
     { "name": "asan", "configurePreset": "asan" },
-    { "name": "tsan", "configurePreset": "tsan" }
+    { "name": "tsan", "configurePreset": "tsan" },
+    { "name": "fuzz", "configurePreset": "fuzz" }
   ],
   "testPresets": [
     {
