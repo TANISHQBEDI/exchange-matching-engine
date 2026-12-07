@@ -26,3 +26,10 @@ Thumbs.db
 *.profraw
 *.profdata
 perf.data*
+
+# libFuzzer output (reproducers and generated corpus entries)
+crash-*
+leak-*
+timeout-*
+oom-*
+fuzz-artifacts/

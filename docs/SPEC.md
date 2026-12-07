@@ -784,7 +784,7 @@ Each requirement ID (`FR-x`, `I-x`) maps to at least one named test.
 ### Phase 1: Core book, single instrument (Weeks 1–2)
 - [x] Strong value types (`Price`, `Quantity`, `OrderId`, `ClientId`, `Timestamp`) and enums (`Side`, `OrderType`, `TimeInForce`, `ExecStatus`, `Reason`)
 - [x] `Message` and event types (`ExecutionReport`, `Trade`, `MarketDataUpdate`)
-- [ ] Fixed-point price parser (with tests and a fuzz target)
+- [x] Fixed-point price parser (with tests and a fuzz target)
 - [ ] `OrderBook` with GTC limit orders, cancel, price-time matching, partial fills (standard containers)
 - [ ] `EventSink` port and in-memory sink; unit tests for FR-2, FR-3, FR-4, FR-8
 

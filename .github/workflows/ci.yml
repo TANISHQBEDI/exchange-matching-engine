@@ -131,3 +131,38 @@ jobs:
         run: |
           run-clang-tidy-${LLVM_VERSION} -p build/debug -quiet \
             "$PWD/(src|apps|tests|bench|tools)/.*\.cpp$"
+
+  # ---------------------------------------------------------------------------
+  fuzz:
+    name: Fuzz (libFuzzer, 60 s per target)
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang-23
+      CXX: clang++-23
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: lukka/get-cmake@a1a8216777d3cbbf5602c73b9ddd3e98257ecdc4 # v4.5.1
+      - uses: ./.github/actions/setup-llvm
+        with:
+          version: ${{ env.LLVM_VERSION }}
+      - uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: clang++-23-fuzz
+      - run: cmake --preset fuzz
+      - run: cmake --build --preset fuzz
+      - name: Fuzz parse_price
+        # Work on a copy so new corpus entries don't dirty the checkout; crash
+        # reproducers go to fuzz-artifacts/ and are uploaded on failure.
+        run: |
+          mkdir -p fuzz-artifacts corpus
+          cp tests/fuzz/corpus/price/* corpus/
+          build/fuzz/tests/fuzz/price_parser_fuzz -max_total_time=60 \
+            -artifact_prefix=fuzz-artifacts/ corpus
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-crash-reproducers
+          path: fuzz-artifacts/
