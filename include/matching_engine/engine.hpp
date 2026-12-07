@@ -48,6 +48,16 @@ public:
     /// Processes one input message completely, emitting all of its events.
     void process(const Message& message);
 
+    /// @brief Rejects input that could not be decoded at all (MALFORMED, SPEC §5.3).
+    ///
+    /// For adapters: a line or record that does not parse never becomes a
+    /// valid Message, but it still needs its REJECTED report in sequence with
+    /// everything else. @p best_effort carries whatever fields could be read,
+    /// so the report can identify the order. Like any rejection, it has no
+    /// other effect. The report's side is empty: an unreadable line has no
+    /// trustworthy side.
+    void reject_malformed(const Message& best_effort);
+
     /// @return The number of configured instruments.
     [[nodiscard]] std::size_t instrument_count() const noexcept { return books_.size(); }
 
@@ -60,7 +70,7 @@ private:
     [[nodiscard]] std::optional<ClientId> owner_of(InstrumentId instrument,
                                                    OrderId order_id) const override;
 
-    void reject(const Message& message, Reason reason);
+    void reject(const Message& message, Reason reason, std::optional<Side> side);
 
     Validator validator_;
     std::vector<OrderBook> books_; ///< One per instrument, indexed by InstrumentId.

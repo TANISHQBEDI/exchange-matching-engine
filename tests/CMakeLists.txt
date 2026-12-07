@@ -5,6 +5,10 @@ add_executable(matching_engine_unit_tests
     unit/engine_test.cpp
     unit/event_sink_test.cpp
     unit/events_test.cpp
+    unit/io_csv_writer_test.cpp
+    unit/io_instruments_test.cpp
+    unit/io_order_reader_test.cpp
+    unit/io_text_test.cpp
     unit/message_test.cpp
     unit/order_book_order_types_test.cpp
     unit/order_book_test.cpp
@@ -18,6 +22,7 @@ add_executable(matching_engine_unit_tests
 target_link_libraries(matching_engine_unit_tests
     PRIVATE
         matching_engine::core
+        matching_engine::io
         GTest::gtest_main
         matching_engine_project_options
 )

@@ -33,6 +33,9 @@ struct Message {
     Quantity quantity{};          ///< Order size, or the new size of a modify. Unused for cancel.
     TimeInForce time_in_force{};  ///< GTC, IOC or FOK. Unused for cancel and modify.
     ClientId client_id{};         ///< Sender; for cancel/modify it must match the order's owner.
+
+    /// Field-by-field comparison; lets tests compare whole messages.
+    friend constexpr bool operator==(const Message&, const Message&) = default;
 };
 
 } // namespace matching_engine

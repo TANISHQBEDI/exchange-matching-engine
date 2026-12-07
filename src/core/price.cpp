@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <string>
 
 namespace matching_engine {
 
@@ -104,6 +105,25 @@ std::optional<Price> parse_price(std::string_view text) noexcept {
 
     // Negating a non-negative int64_t can never overflow.
     return Price{negative ? -magnitude : magnitude};
+}
+
+std::string format_price(Price price) {
+    // Work with the magnitude as an UNSIGNED number: the most negative int64_t
+    // has no positive counterpart, so `-value` would overflow for it.
+    const std::int64_t value = price.value();
+    const bool negative = value < 0;
+    const std::uint64_t magnitude = negative ? std::uint64_t{0} - static_cast<std::uint64_t>(value)
+                                             : static_cast<std::uint64_t>(value);
+    constexpr auto scale = static_cast<std::uint64_t>(kPriceScale);
+
+    std::string fraction = std::to_string(magnitude % scale);
+    fraction.insert(0, kMaxDecimals - fraction.size(), '0'); // 5 -> "0005"
+
+    std::string text = negative ? "-" : "";
+    text += std::to_string(magnitude / scale);
+    text += '.';
+    text += fraction;
+    return text;
 }
 
 } // namespace matching_engine

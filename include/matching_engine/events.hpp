@@ -26,7 +26,8 @@ struct ExecutionReport {
     InstrumentId instrument{};         ///< Instrument the order belongs to.
     OrderId order_id{};                ///< The order this report is about.
     ClientId client_id{};              ///< Owner of the order.
-    Side side{};                       ///< Side of the order.
+    std::optional<Side> side{};        ///< Side of the order. Empty only on the REJECTED report
+                                       ///< of a message without a side (cancel, modify, malformed).
     ExecStatus status{};               ///< What happened to the order.
     Quantity filled_qty{};             ///< Quantity traded in this event; zero if nothing traded.
     std::optional<Price> fill_price{}; ///< Price of this fill. Empty for reports without a fill

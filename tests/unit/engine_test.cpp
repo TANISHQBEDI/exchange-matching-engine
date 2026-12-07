@@ -146,6 +146,51 @@ TEST_F(EngineTest, UnknownSymbolIsRejected) {
     EXPECT_EQ(last_report().reason, mx::Reason::UnknownSymbol);
 }
 
+TEST_F(EngineTest, ARejectedNewOrderKeepsItsSide) {
+    limit(1, kAcme, mx::Side::Sell, "100.00", 0); // INVALID_QUANTITY
+    EXPECT_EQ(last_report().side, mx::Side::Sell);
+}
+
+TEST_F(EngineTest, ARejectedCancelHasNoSide) {
+    // A cancel carries no side, so its REJECTED report must not invent one.
+    cancel(99, kAcme); // UNKNOWN_ORDER
+    EXPECT_EQ(last_report().reason, mx::Reason::UnknownOrder);
+    EXPECT_EQ(last_report().side, std::nullopt);
+}
+
+TEST_F(EngineTest, RejectMalformedEmitsOneMalformedReportWithoutASide) {
+    engine.reject_malformed(mx::Message{
+        .timestamp = mx::Timestamp{1'001},
+        .order_id = mx::OrderId{5},
+        .instrument = kAcme,
+        .side = mx::Side::Sell, // not trustworthy on a malformed line: dropped
+        .client_id = mx::ClientId{11},
+    });
+
+    const std::vector<mx::Event> expected{
+        mx::ExecutionReport{
+            .seq = mx::SequenceNumber{1},
+            .timestamp = mx::Timestamp{1'001},
+            .instrument = kAcme,
+            .order_id = mx::OrderId{5},
+            .client_id = mx::ClientId{11},
+            .side = std::nullopt,
+            .status = mx::ExecStatus::Rejected,
+            .remaining_qty = mx::Quantity{0},
+            .reason = mx::Reason::Malformed,
+        },
+    };
+    EXPECT_EQ(sink.events(), expected);
+}
+
+TEST_F(EngineTest, AMalformedLineUsesNoOrderIdAndDoesNotMoveTheClock) {
+    engine.reject_malformed(
+        mx::Message{.timestamp = mx::Timestamp{9'999}, .order_id = mx::OrderId{1}});
+
+    limit(1, kAcme, mx::Side::Buy, "100.00", 10); // same ID, earlier timestamp: both fine
+    EXPECT_EQ(last_report().status, mx::ExecStatus::Accepted);
+}
+
 // ---------------------------------------------------------------------------
 // Routing (FR-10)
 // ---------------------------------------------------------------------------

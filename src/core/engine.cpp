@@ -39,7 +39,13 @@ void Engine::process(const Message& message) {
     // After validation succeeded, the instrument is known to exist, so .at()
     // never throws here; it just keeps the indexing checked.
     std::visit(Overloaded{
-                   [&](const Rejection& rejection) { reject(message, rejection.reason); },
+                   [&](const Rejection& rejection) {
+                       // Only a new order has a side; a cancel or modify leaves it empty.
+                       const bool new_order =
+                           message.type == OrderType::Limit || message.type == OrderType::Market;
+                       reject(message, rejection.reason,
+                              new_order ? std::optional{message.side} : std::nullopt);
+                   },
                    [&](const LimitOrder& order) {
                        books_.at(message.instrument.value()).add_limit(order, output_);
                    },
@@ -56,6 +62,10 @@ void Engine::process(const Message& message) {
                result);
 }
 
+void Engine::reject_malformed(const Message& best_effort) {
+    reject(best_effort, Reason::Malformed, std::nullopt);
+}
+
 const OrderBook& Engine::book(InstrumentId instrument) const {
     return books_.at(instrument.value());
 }
@@ -67,7 +77,7 @@ std::optional<ClientId> Engine::owner_of(InstrumentId instrument, OrderId order_
     return books_.at(instrument.value()).owner_of(order_id);
 }
 
-void Engine::reject(const Message& message, Reason reason) {
+void Engine::reject(const Message& message, Reason reason, std::optional<Side> side) {
     // SPEC §8.2 step 1: a single REJECTED report, then stop. The fields come
     // from the message as sent; nothing was filled and nothing stays open.
     output_.on_execution_report(ExecutionReport{
@@ -75,7 +85,7 @@ void Engine::reject(const Message& message, Reason reason) {
         .instrument = message.instrument,
         .order_id = message.order_id,
         .client_id = message.client_id,
-        .side = message.side,
+        .side = side,
         .status = ExecStatus::Rejected,
         .remaining_qty = Quantity{0},
         .reason = reason,
