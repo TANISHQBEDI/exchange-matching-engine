@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Core strong value types (`Price`, `Quantity`, `OrderId`, `ClientId`, `Timestamp`) and enums, with compile-time and unit tests.
 - Fixed-point price parser `parse_price` (exact decimal text to `Price`, no floating point), with parameterized tests.
+- Order types: IOC and FOK limit orders, market orders, and modify with SPEC §5.2 priority rules (FR-5 – FR-9).
 - `OrderBook` with GTC limit orders, cancels and price-time matching across levels, emitting events in SPEC §8.2 order and checking the §9 invariants.
 - `EventSink` port with `InMemoryEventSink` and `SequencingEventSink` (stamps the global `seq` and `trade_id`).
 - libFuzzer target for `parse_price` (`fuzz` preset), run for 60 s in CI.

@@ -5,6 +5,7 @@ add_executable(matching_engine_unit_tests
     unit/event_sink_test.cpp
     unit/events_test.cpp
     unit/message_test.cpp
+    unit/order_book_order_types_test.cpp
     unit/order_book_test.cpp
     unit/price_test.cpp
     unit/types_test.cpp
