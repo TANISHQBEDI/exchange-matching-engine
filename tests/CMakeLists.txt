@@ -2,6 +2,7 @@ find_package(GTest CONFIG REQUIRED)
 include(GoogleTest)
 
 add_executable(matching_engine_unit_tests
+    unit/engine_test.cpp
     unit/event_sink_test.cpp
     unit/events_test.cpp
     unit/message_test.cpp
@@ -11,7 +12,7 @@ add_executable(matching_engine_unit_tests
     unit/types_test.cpp
     unit/validator_test.cpp
     unit/version_test.cpp
-    # Add new test files here, e.g. unit/engine_test.cpp
+    # Add new test files here, one file per component
 )
 
 target_link_libraries(matching_engine_unit_tests
